@@ -1,7 +1,7 @@
 "use client";
 
 import confetti from "canvas-confetti";
-import { BookOpen, Check, Flame, Lightbulb, RefreshCw, X } from "lucide-react";
+import { Eye, Lightbulb, RefreshCw, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -16,6 +16,7 @@ import { HomeView } from "@/components/radian/home-view";
 import { PracticeSidebar } from "@/components/radian/practice-sidebar";
 import { LessonCard } from "@/components/radian/lesson-card";
 import { ProblemDiagram } from "@/components/radian/problem-diagram";
+import { QuestionTimer } from "@/components/radian/question-timer";
 import { SubtopicBar } from "@/components/radian/subtopic-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +45,7 @@ import {
 import { sounds } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
-type Status = "idle" | "correct" | "wrong";
+type Status = "idle" | "correct" | "wrong" | "revealed";
 
 const CONFETTI_COLORS: Record<Topic, string[]> = {
   arithmetic: ["#10b981", "#6ee7b7", "#f5b83d"],
@@ -139,10 +140,18 @@ export function RadianApp() {
   }, [topic, subtopic, difficulty, newProblem]);
 
   const answered = status !== "idle";
+  const locked = status === "correct" || status === "revealed";
+  const revealed = status === "revealed";
   const canSubmit =
     problem !== null &&
-    !answered &&
+    !locked &&
     (problem.kind === "choice" ? selected !== null : typed.trim() !== "");
+
+  function revealAnswer() {
+    setShowSolution(true);
+    setStatus("revealed");
+    setCounted(false);
+  }
 
   function celebrate(milestone: boolean) {
     const rect = submitRef.current?.getBoundingClientRect();
@@ -187,7 +196,7 @@ export function RadianApp() {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!problem) return;
-    if (answered) {
+    if (locked) {
       newProblem(topic, subtopic, difficulty, problem);
       return;
     }
@@ -196,24 +205,20 @@ export function RadianApp() {
       problem,
       problem.kind === "choice" ? (selected ?? -1) : typed,
     );
-    const next = applyResult(score, { correct, difficulty, solutionSeen });
-    const milestone =
-      correct &&
-      !solutionSeen &&
-      next.streak > 0 &&
-      next.streak % STREAK_MILESTONE === 0;
-
-    setStatus(correct ? "correct" : "wrong");
-    setCounted(!solutionSeen);
-    setScore(next);
-
-    if (correct) {
-      celebrate(milestone);
-      if (!muted) (milestone ? sounds.milestone : sounds.correct)();
-    } else {
+    if (!correct) {
+      setStatus("wrong");
+      setCounted(false);
       setShakeKey((k) => k + 1);
       if (!muted) sounds.wrong();
+      return;
     }
+    const next = applyResult(score, { correct, difficulty, solutionSeen: solutionSeen || counted === false });
+    const milestone =
+      !solutionSeen && next.streak > 0 && next.streak % STREAK_MILESTONE === 0;
+    setStatus("correct");
+    setScore(next);
+    celebrate(milestone);
+    if (!muted) (milestone ? sounds.milestone : sounds.correct)();
   }
 
   const topicInfo = TOPICS.find((t) => t.id === topic);

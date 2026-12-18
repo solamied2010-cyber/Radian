@@ -118,7 +118,12 @@ export const LESSONS: Record<string, Lesson> = {
     explain: ['A tangent line just touches the curve at one point and matches its steepness there.', "Its slope is the derivative at that point: find \\(f'(x)\\), then plug in the x-value."],
     example: { problem: 'f(x) = x^2,\\ x = 3', solution: "f'(x) = 2x, so f'(3) = 6." },
   },
-  integrals: {
+  'indefinite-integrals': {
+    fact: 'The "+ C" that ends every indefinite integral is called the constant of integration. Leaving it out is the most-losing-point mistake in calculus class.',
+    explain: ['An indefinite integral reverses the derivative: it answers "what function has this as its derivative?"', 'Because derivatives of constants vanish, the answer is a family of functions, so always finish with "+ C".'],
+    example: { problem: '\\int 3x^2 \\, dx', solution: 'Raise the power and divide: x³ + C.' },
+  },
+  'definite-integrals': {
     fact: 'Archimedes found the area under a parabola around 250 BC by stacking infinitely many triangles, an early form of integration.',
     explain: ['A definite integral measures the area under a curve between two x-values.', 'Find an antiderivative, plug in the top limit, then subtract the value at the bottom limit.'],
     example: { problem: '\\int_0^2 4x\\,dx', solution: 'Antiderivative 2x². Then 2(2²) - 2(0²) = 8.' },

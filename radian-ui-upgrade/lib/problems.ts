@@ -104,92 +104,186 @@ function polyTex(terms: [number, number][]) {
 
 const input = (answer: number, answerTex = `${answer}`) => ({ kind: 'input' as const, answer, answerTex })
 
+const NAMES = ['Mia', 'Leo', 'Ava', 'Sam', 'Zoe', 'Max']
+const THINGS = ['stickers', 'marbles', 'coins', 'crayons', 'cards']
+
 /* ================= Arithmetic ================= */
 
 function addition(d: Difficulty): Gen {
   const [lo, hi] = by(d, [1, 9], [10, 99], [100, 999])
   const a = rand(lo, hi)
   const b = rand(lo, hi)
-  return {
-    ...input(a + b),
-    prompt: 'Add the numbers.',
-    display: `${a} + ${b}`,
-    hint: d === 'easy' ? `Start at ${m(`${Math.max(a, b)}`)} and count up ${m(`${Math.min(a, b)}`)} more.` : 'Add the ones first, then the tens, carrying when a column passes 9.',
-    steps:
-      d === 'easy'
-        ? [`Start with the bigger number, ${m(`${Math.max(a, b)}`)}.`, `Count up ${m(`${Math.min(a, b)}`)}: ${m(`${a} + ${b} = ${a + b}`)}.`]
-        : [`Line the numbers up by place value.`, `Add column by column, carrying as needed: ${m(`${a} + ${b} = ${a + b}`)}.`],
-  }
+  const c = rand(lo, hi)
+  const name = pick(NAMES)
+  const thing = pick(THINGS)
+  return pick([
+    () => ({
+      ...input(a + b),
+      prompt: 'Add the numbers.',
+      display: `${a} + ${b}`,
+      hint: d === 'easy' ? `Start at ${m(`${Math.max(a, b)}`)} and count up ${m(`${Math.min(a, b)}`)} more.` : 'Add the ones first, then the tens, carrying when a column passes 9.',
+      steps:
+        d === 'easy'
+          ? [`Start with the bigger number, ${m(`${Math.max(a, b)}`)}.`, `Count up ${m(`${Math.min(a, b)}`)}: ${m(`${a} + ${b} = ${a + b}`)}.`]
+          : [`Line the numbers up by place value.`, `Add column by column, carrying as needed: ${m(`${a} + ${b} = ${a + b}`)}.`],
+    }),
+    () => ({
+      ...input(a + b),
+      prompt: `${name} has ${m(`${a}`)} ${thing} and finds ${m(`${b}`)} more. How many ${thing} does ${name} have now?`,
+      display: '',
+      hint: '"Finds more" means add the two amounts together.',
+      steps: [`The phrase "more" tells you to add.`, `${m(`${a} + ${b} = ${a + b}`)} ${thing}.`],
+    }),
+    () => ({
+      ...input(a + b),
+      prompt: 'What number goes in the box?',
+      display: `${a} + \\square = ${a + b}`,
+      hint: `Ask: how far is it from ${m(`${a}`)} up to ${m(`${a + b}`)}?`,
+      steps: [`Subtract to undo the addition: ${m(`\\square = ${a + b} - ${a}`)}.`, `So ${m(`\\square = ${b}`)}.`],
+    }),
+    ...(d === 'hard'
+      ? [
+          () => ({
+            ...input(a + b + c),
+            prompt: 'Add all three numbers.',
+            display: `${a} + ${b} + ${c}`,
+            hint: 'Add the first two, then add the third to that total.',
+            steps: [`${m(`${a} + ${b} = ${a + b}`)}.`, `${m(`${a + b} + ${c} = ${a + b + c}`)}.`],
+          }),
+        ]
+      : []),
+  ])()
 }
 
 function subtraction(d: Difficulty): Gen {
   const [lo, hi] = by(d, [2, 18], [20, 99], [200, 999])
   const a = rand(lo, hi)
   const b = rand(d === 'easy' ? 1 : Math.floor(lo / 2), a - 1)
-  return {
-    ...input(a - b),
-    prompt: 'Subtract the numbers.',
-    display: `${a} - ${b}`,
-    hint: d === 'easy' ? `Count back ${m(`${b}`)} from ${m(`${a}`)}.` : 'Subtract the ones first, borrowing from the next column if the top digit is smaller.',
-    steps: [
-      d === 'easy' ? `Start at ${m(`${a}`)} and count back ${m(`${b}`)} steps.` : 'Line the numbers up by place value and subtract column by column.',
-      `${m(`${a} - ${b} = ${a - b}`)}.`,
-    ],
-  }
+  const name = pick(NAMES)
+  const thing = pick(THINGS)
+  return pick([
+    () => ({
+      ...input(a - b),
+      prompt: 'Subtract the numbers.',
+      display: `${a} - ${b}`,
+      hint: d === 'easy' ? `Count back ${m(`${b}`)} from ${m(`${a}`)}.` : 'Subtract the ones first, borrowing from the next column if the top digit is smaller.',
+      steps: [
+        d === 'easy' ? `Start at ${m(`${a}`)} and count back ${m(`${b}`)} steps.` : 'Line the numbers up by place value and subtract column by column.',
+        `${m(`${a} - ${b} = ${a - b}`)}.`,
+      ],
+    }),
+    () => ({
+      ...input(a - b),
+      prompt: `${name} had ${m(`${a}`)} ${thing} and gave away ${m(`${b}`)} of them. How many ${thing} are left?`,
+      display: '',
+      hint: '"Gave away" means take that many away from the total.',
+      steps: [`The phrase "gave away" tells you to subtract.`, `${m(`${a} - ${b} = ${a - b}`)} ${thing} left.`],
+    }),
+    () => ({
+      ...input(b),
+      prompt: 'What number goes in the box?',
+      display: `${a} - \\square = ${a - b}`,
+      hint: `Ask: ${m(`${a}`)} minus what gives ${m(`${a - b}`)}?`,
+      steps: [`Subtract to undo: ${m(`\\square = ${a} - ${a - b}`)}.`, `So ${m(`\\square = ${b}`)}.`],
+    }),
+  ])()
 }
 
 function multiplication(d: Difficulty): Gen {
   const a = by(d, rand(1, 5), rand(6, 12), rand(12, 49))
   const b = by(d, rand(1, 10), rand(3, 12), rand(3, 9))
   const p = a * b
-  if (d === 'hard') {
-    const tens = Math.floor(a / 10) * 10
-    const ones = a % 10
-    return {
-      ...input(p),
-      prompt: 'Multiply the numbers.',
-      display: `${a} \\times ${b}`,
-      hint: `Split ${m(`${a}`)} into ${m(`${tens} + ${ones}`)} and multiply each part by ${m(`${b}`)}.`,
-      steps: [`${m(`${tens} \\times ${b} = ${tens * b}`)} and ${m(`${ones} \\times ${b} = ${ones * b}`)}.`, `Add: ${m(`${tens * b} + ${ones * b} = ${p}`)}.`],
-    }
-  }
-  return {
+  const name = pick(NAMES)
+  const thing = pick(THINGS)
+  const plain = () =>
+    d === 'hard'
+      ? {
+          ...input(p),
+          prompt: 'Multiply the numbers.',
+          display: `${a} \\times ${b}`,
+          hint: `Split ${m(`${a}`)} into ${m(`${Math.floor(a / 10) * 10} + ${a % 10}`)} and multiply each part by ${m(`${b}`)}.`,
+          steps: [
+            `${m(`${Math.floor(a / 10) * 10} \\times ${b} = ${Math.floor(a / 10) * 10 * b}`)} and ${m(`${a % 10} \\times ${b} = ${(a % 10) * b}`)}.`,
+            `Add: ${m(`${Math.floor(a / 10) * 10 * b} + ${(a % 10) * b} = ${p}`)}.`,
+          ],
+        }
+      : {
+          ...input(p),
+          prompt: 'Multiply the numbers.',
+          display: `${a} \\times ${b}`,
+          hint: d === 'easy' ? `Think of ${m(`${a}`)} groups of ${m(`${b}`)}.` : `Split one factor: ${m(`${a} \\times ${b} = ${a} \\times ${b - 2} + ${a} \\times 2`)}.`,
+          steps:
+            d === 'easy'
+              ? [`${m(`${a} \\times ${b}`)} means ${m(`${a}`)} groups of ${m(`${b}`)}.`, `Skip-count by ${m(`${b}`)}: ${m(`${a} \\times ${b} = ${p}`)}.`]
+              : [`${m(`${a} \\times ${b - 2} = ${a * (b - 2)}`)} and ${m(`${a} \\times 2 = ${a * 2}`)}.`, `Add the parts: ${m(`${a * (b - 2)} + ${a * 2} = ${p}`)}.`],
+        }
+  const word = () => ({
     ...input(p),
-    prompt: 'Multiply the numbers.',
-    display: `${a} \\times ${b}`,
-    hint: d === 'easy' ? `Think of ${m(`${a}`)} groups of ${m(`${b}`)}.` : `Split one factor: ${m(`${a} \\times ${b} = ${a} \\times ${b - 2} + ${a} \\times 2`)}.`,
-    steps:
-      d === 'easy'
-        ? [`${m(`${a} \\times ${b}`)} means ${m(`${a}`)} groups of ${m(`${b}`)}.`, `Skip-count by ${m(`${b}`)}: ${m(`${a} \\times ${b} = ${p}`)}.`]
-        : [`${m(`${a} \\times ${b - 2} = ${a * (b - 2)}`)} and ${m(`${a} \\times 2 = ${a * 2}`)}.`, `Add the parts: ${m(`${a * (b - 2)} + ${a * 2} = ${p}`)}.`],
-  }
+    prompt: `${name} has ${m(`${a}`)} bags with ${m(`${b}`)} ${thing} in each bag. How many ${thing} in total?`,
+    display: '',
+    hint: 'Equal groups with the same amount in each means multiply.',
+    steps: [`${m(`${a}`)} groups of ${m(`${b}`)} is ${m(`${a} \\times ${b}`)}.`, `${m(`${a} \\times ${b} = ${p}`)} ${thing}.`],
+  })
+  const missing = () => ({
+    ...input(b),
+    prompt: 'What number goes in the box?',
+    display: `${a} \\times \\square = ${p}`,
+    hint: `Division undoes multiplication: ask what ${m(`${a}`)} times gives ${m(`${p}`)}.`,
+    steps: [`${m(`\\square = ${p} \\div ${a}`)}.`, `So ${m(`\\square = ${b}`)}.`],
+  })
+  return d === 'easy' ? pick([plain, word])() : pick([plain, word, missing])()
 }
 
 function division(d: Difficulty): Gen {
   const divisor = by(d, rand(2, 5), rand(6, 12), rand(3, 9))
   const q = by(d, rand(1, 10), rand(2, 12), rand(11, 30))
   const n = divisor * q
-  return {
+  const name = pick(NAMES)
+  const thing = pick(THINGS)
+  const plain = () => ({
     ...input(q),
     prompt: 'Divide the numbers.',
     display: `${n} \\div ${divisor}`,
     hint: `Ask yourself: ${m(`${divisor} \\times \\, ? = ${n}`)}`,
     steps: [`Division undoes multiplication, so find the number that multiplies ${m(`${divisor}`)} to give ${m(`${n}`)}.`, `${m(`${divisor} \\times ${q} = ${n}`)}, so ${m(`${n} \\div ${divisor} = ${q}`)}.`],
-  }
+  })
+  const word = () => ({
+    ...input(q),
+    prompt: `${name} shares ${m(`${n}`)} ${thing} equally among ${m(`${divisor}`)} friends. How many ${thing} does each friend get?`,
+    display: '',
+    hint: '"Shares equally" means divide the total by the number of friends.',
+    steps: [`Split the total into ${m(`${divisor}`)} equal groups: ${m(`${n} \\div ${divisor}`)}.`, `${m(`${n} \\div ${divisor} = ${q}`)} ${thing} each.`],
+  })
+  return pick([plain, word])()
 }
 
 function fractions(d: Difficulty): Gen {
   if (d === 'easy') {
-    const den = rand(3, 9)
-    const a = rand(1, den - 1)
-    const b = rand(1, den - 1)
-    return {
-      ...input((a + b) / den, fracTex(a + b, den)),
-      prompt: 'Add the fractions. Type your answer as a fraction like 3/4.',
-      display: `\\frac{${a}}{${den}} + \\frac{${b}}{${den}}`,
-      hint: 'When the bottoms match, add the tops and keep the bottom.',
-      steps: [`Same denominator, so add the numerators: ${m(`\\frac{${a} + ${b}}{${den}} = \\frac{${a + b}}{${den}}`)}.`, `Simplify if possible: ${m(fracTex(a + b, den))}.`],
+    const sameAdd = () => {
+      const den = rand(3, 9)
+      const a = rand(1, den - 2)
+      const b = rand(1, den - a)
+      return {
+        ...input((a + b) / den, fracTex(a + b, den)),
+        prompt: 'Add the fractions. Type your answer as a fraction like 3/4.',
+        display: `\\frac{${a}}{${den}} + \\frac{${b}}{${den}}`,
+        hint: 'When the bottoms match, add the tops and keep the bottom.',
+        steps: [`Same denominator, so add the numerators: ${m(`\\frac{${a} + ${b}}{${den}} = \\frac{${a + b}}{${den}}`)}.`, `Simplify if possible: ${m(fracTex(a + b, den))}.`],
+      }
     }
+    const sameSub = () => {
+      const den = rand(3, 9)
+      const a = rand(2, den - 1)
+      const b = rand(1, a - 1)
+      return {
+        ...input((a - b) / den, fracTex(a - b, den)),
+        prompt: 'Subtract the fractions. Type your answer as a fraction like 3/4.',
+        display: `\\frac{${a}}{${den}} - \\frac{${b}}{${den}}`,
+        hint: 'When the bottoms match, subtract the tops and keep the bottom.',
+        steps: [`Same denominator, so subtract the numerators: ${m(`\\frac{${a} - ${b}}{${den}} = \\frac{${a - b}}{${den}}`)}.`, `Simplify if possible: ${m(fracTex(a - b, den))}.`],
+      }
+    }
+    return pick([sameAdd, sameSub])()
   }
   const b = rand(2, 6)
   let dd = rand(2, 6)
@@ -197,61 +291,113 @@ function fractions(d: Difficulty): Gen {
   const a = rand(1, b - 1)
   const c = rand(1, dd - 1)
   if (d === 'medium') {
-    const num = a * dd + c * b
-    const den = b * dd
-    return {
-      ...input(num / den, fracTex(num, den)),
-      prompt: 'Add the fractions. Type your answer as a fraction like 7/6.',
-      display: `\\frac{${a}}{${b}} + \\frac{${c}}{${dd}}`,
-      hint: `Rewrite both fractions over a common denominator, such as ${m(`${den}`)}.`,
-      steps: [
-        `${m(`\\frac{${a}}{${b}} = \\frac{${a * dd}}{${den}}`)} and ${m(`\\frac{${c}}{${dd}} = \\frac{${c * b}}{${den}}`)}.`,
-        `Add the tops: ${m(`\\frac{${num}}{${den}} = ${fracTex(num, den)}`)}.`,
-      ],
+    const add = () => {
+      const num = a * dd + c * b
+      const den = b * dd
+      return {
+        ...input(num / den, fracTex(num, den)),
+        prompt: 'Add the fractions. Type your answer as a fraction like 7/6.',
+        display: `\\frac{${a}}{${b}} + \\frac{${c}}{${dd}}`,
+        hint: `Rewrite both fractions over a common denominator, such as ${m(`${den}`)}.`,
+        steps: [
+          `${m(`\\frac{${a}}{${b}} = \\frac{${a * dd}}{${den}}`)} and ${m(`\\frac{${c}}{${dd}} = \\frac{${c * b}}{${den}}`)}.`,
+          `Add the tops: ${m(`\\frac{${num}}{${den}} = ${fracTex(num, den)}`)}.`,
+        ],
+      }
     }
+    const sub = () => {
+      const num = a * dd - c * b
+      const den = b * dd
+      const [fa, fb, fc, fdd] = num > 0 ? [a, b, c, dd] : [c, dd, a, b]
+      const abs = Math.abs(num)
+      return {
+        ...input(abs / den, fracTex(abs, den)),
+        prompt: 'Subtract the fractions. Type your answer as a fraction like 5/6.',
+        display: `\\frac{${fa}}{${fb}} - \\frac{${fc}}{${fdd}}`,
+        hint: `Rewrite both fractions over a common denominator, such as ${m(`${den}`)}.`,
+        steps: [
+          `${m(`\\frac{${fa}}{${fb}} = \\frac{${fa * fdd}}{${den}}`)} and ${m(`\\frac{${fc}}{${fdd}} = \\frac{${fc * fb}}{${den}}`)}.`,
+          `Subtract the tops: ${m(`\\frac{${abs}}{${den}} = ${fracTex(abs, den)}`)}.`,
+        ],
+      }
+    }
+    return pick([add, sub])()
   }
-  return {
+  const multiply = () => ({
     ...input((a * c) / (b * dd), fracTex(a * c, b * dd)),
     prompt: 'Multiply the fractions. Type your answer as a fraction like 2/9.',
     display: `\\frac{${a}}{${b}} \\times \\frac{${c}}{${dd}}`,
     hint: 'Multiply top times top and bottom times bottom.',
     steps: [`${m(`\\frac{${a} \\times ${c}}{${b} \\times ${dd}} = \\frac{${a * c}}{${b * dd}}`)}.`, `Simplify: ${m(fracTex(a * c, b * dd))}.`],
-  }
+  })
+  const divide = () => ({
+    ...input((a * dd) / (b * c), fracTex(a * dd, b * c)),
+    prompt: 'Divide the fractions. Type your answer as a fraction like 2/9.',
+    display: `\\frac{${a}}{${b}} \\div \\frac{${c}}{${dd}}`,
+    hint: `Flip the second fraction and multiply: ${m('\\frac{a}{b} \\div \\frac{c}{d} = \\frac{a}{b} \\times \\frac{d}{c}')}.`,
+    steps: [`${m(`\\frac{${a}}{${b}} \\times \\frac{${dd}}{${c}} = \\frac{${a * dd}}{${b * c}}`)}.`, `Simplify: ${m(fracTex(a * dd, b * c))}.`],
+  })
+  return pick([multiply, divide])()
 }
 
 /* ================= Algebra ================= */
 
 function oneStep(d: Difficulty): Gen {
   const x = by(d, rand(1, 12), rand(-9, 15), rand(-12, 12))
+  const name = pick(NAMES)
   if (d === 'easy') {
     const a = rand(1, 12)
-    return {
+    const plain = () => ({
       ...input(x, `x = ${x}`),
       prompt: `Solve for ${m('x')}.`,
       display: `x + ${a} = ${x + a}`,
       hint: `Subtract ${m(`${a}`)} from both sides.`,
       steps: [`Subtract ${m(`${a}`)} from both sides: ${m(`x = ${x + a} - ${a}`)}.`, `So ${m(`x = ${x}`)}.`],
-    }
+    })
+    const word = () => ({
+      ...input(x),
+      prompt: `${name} had some ${pick(THINGS)} and got ${m(`${a}`)} more. Now ${name} has ${m(`${x + a}`)}. How many did ${name} start with?`,
+      display: '',
+      hint: `If ${m('x')} is the starting amount, then ${m(`x + ${a} = ${x + a}`)}.`,
+      steps: [`Write the equation: ${m(`x + ${a} = ${x + a}`)}.`, `Subtract ${m(`${a}`)}: ${m(`x = ${x}`)}.`],
+    })
+    return pick([plain, word])()
   }
   if (d === 'medium') {
     const a = rand(2, 9)
-    return {
+    const times = () => ({
       ...input(x, `x = ${x}`),
       prompt: `Solve for ${m('x')}.`,
       display: `${a}x = ${a * x}`,
       hint: `Divide both sides by ${m(`${a}`)}.`,
       steps: [`Divide both sides by ${m(`${a}`)}: ${m(`x = \\frac{${a * x}}{${a}}`)}.`, `So ${m(`x = ${x}`)}.`],
-    }
+    })
+    const word = () => ({
+      ...input(x),
+      prompt: `${name} bought ${m(`${a}`)} identical ${pick(THINGS)} for ${m(`${a * x}`)} dollars in total. How many dollars did each one cost?`,
+      display: '',
+      hint: `If each one costs ${m('x')} dollars, then ${m(`${a}x = ${a * x}`)}.`,
+      steps: [`Write the equation: ${m(`${a}x = ${a * x}`)}.`, `Divide both sides by ${m(`${a}`)}: ${m(`x = ${x}`)}.`],
+    })
+    return pick([times, word])()
   }
   const a = rand(2, 8)
   const c = rand(-9, 9)
-  return {
+  const plain = () => ({
     ...input(a * c, `x = ${a * c}`),
     prompt: `Solve for ${m('x')}.`,
     display: `\\frac{x}{${a}} = ${c}`,
     hint: `Multiply both sides by ${m(`${a}`)} to undo the division.`,
     steps: [`Multiply both sides by ${m(`${a}`)}: ${m(`x = ${c} \\times ${a}`)}.`, `So ${m(`x = ${a * c}`)}.`],
-  }
+  })
+  const word = () => ({
+    ...input(c),
+    prompt: `A ribbon ${m(`${a * c}`)} cm long is cut into ${m(`${a}`)} equal pieces. How long is each piece, in cm?`,
+    display: '',
+    hint: `If each piece is ${m('x')} cm, then ${m(`x = \\frac{${a * c}}{${a}}`)}.`,
+    steps: [`Each piece: ${m(`x = \\frac{${a * c}}{${a}}`)}.`, `So each piece is ${m(`${c}`)} cm long.`],
+  })
+  return pick([plain, word])()
 }
 
 function twoStep(d: Difficulty): Gen {
@@ -260,19 +406,27 @@ function twoStep(d: Difficulty): Gen {
     const a = rand(2, 6)
     const b = nonZero(-6, 6)
     const c = a * (x + b)
-    return {
+    const plain = () => ({
       ...input(x, `x = ${x}`),
       prompt: `Solve for ${m('x')}.`,
       display: `${a}(x ${signed(b)}) = ${c}`,
       hint: `Divide both sides by ${m(`${a}`)} first, then undo the ${m(`${b}`)}.`,
       steps: [`Divide by ${m(`${a}`)}: ${m(`x ${signed(b)} = ${c / a}`)}.`, `${b > 0 ? 'Subtract' : 'Add'} ${m(`${Math.abs(b)}`)}: ${m(`x = ${x}`)}.`],
-    }
+    })
+    const word = () => ({
+      ...input(x),
+      prompt: `A number is multiplied by ${m(`${a}`)}, then ${m(`${b}`)} is ${b > 0 ? 'added' : 'subtracted'}. The result is ${m(`${c}`)}. What was the number?`,
+      display: '',
+      hint: `Call the number ${m('x')} and write ${m(`${a}(x ${signed(b)}) = ${c}`)}.`,
+      steps: [`Divide by ${m(`${a}`)}: ${m(`x ${signed(b)} = ${c / a}`)}.`, `Undo the ${m(`${Math.abs(b)}`)}: ${m(`x = ${x}`)}.`],
+    })
+    return pick([plain, word])()
   }
   const x = d === 'easy' ? rand(1, 10) : rand(-8, 10)
   const a = rand(2, 9)
   const b = d === 'easy' ? rand(1, 15) : nonZero(-15, 15)
   const c = a * x + b
-  return {
+  const plain = () => ({
     ...input(x, `x = ${x}`),
     prompt: `Solve for ${m('x')}.`,
     display: `${a}x ${signed(b)} = ${c}`,
@@ -281,7 +435,18 @@ function twoStep(d: Difficulty): Gen {
       `${b > 0 ? 'Subtract' : 'Add'} ${m(`${Math.abs(b)}`)} on both sides: ${m(`${a}x = ${c - b}`)}.`,
       `Divide both sides by ${m(`${a}`)}: ${m(`x = \\frac{${c - b}}{${a}} = ${x}`)}.`,
     ],
-  }
+  })
+  const word = () => ({
+    ...input(x),
+    prompt: `A taxi charges a $${m(`${b}`)} fee plus $${m(`${a}`)} per mile. If a ride cost $${m(`${c}`)}, how many miles was it?`,
+    display: '',
+    hint: `If the ride was ${m('x')} miles, then ${m(`${a}x ${signed(b)} = ${c}`)}.`,
+    steps: [
+      `Subtract the fee: ${m(`${a}x = ${c - b}`)}.`,
+      `Divide by ${m(`${a}`)}: ${m(`x = ${x}`)} miles.`,
+    ],
+  })
+  return pick([plain, word])()
 }
 
 function expressions(d: Difficulty): Gen {
@@ -291,13 +456,23 @@ function expressions(d: Difficulty): Gen {
     const c = rand(-9, 9)
     const x = nonZero(-4, 4)
     const v = a * x * x + b * x + c
-    return {
+    const quad = () => ({
       ...input(v),
       prompt: `Evaluate the expression when ${m(`x = ${x}`)}.`,
       display: polyTex([[a, 2], [b, 1], [c, 0]]),
       hint: `Replace each ${m('x')} with ${m(`(${x})`)} and square before multiplying.`,
       steps: [`${m(`${a}(${x})^2 ${signed(b)}(${x}) ${signed(c)}`)}.`, `${m(`= ${a * x * x} ${signed(b * x)} ${signed(c)} = ${v}`)}.`],
-    }
+    })
+    const y = nonZero(-4, 4)
+    const v2 = a * x * x + b * y
+    const twoVar = () => ({
+      ...input(v2),
+      prompt: `Evaluate the expression when ${m(`x = ${x}`)} and ${m(`y = ${y}`)}.`,
+      display: `${polyTex([[a, 2]])} ${signed(b)}y`,
+      hint: `Work out the ${m(`x^2`)} part and the ${m('y')} part separately, then combine.`,
+      steps: [`${m(`${a}(${x})^2 = ${a * x * x}`)} and ${m(`${b}y = ${b * y}`)}.`, `${m(`= ${a * x * x} ${signed(b * y)} = ${v2}`)}.`],
+    })
+    return pick([quad, twoVar])()
   }
   const a = rand(2, 9)
   const b = d === 'easy' ? rand(1, 9) : nonZero(-9, 9)
@@ -734,50 +909,275 @@ function logarithms(d: Difficulty): Gen {
   }
 }
 
-/* ================= Calculus ================= */
+/* ================= Calculus: Derivatives ================= */
 
 function derivatives(d: Difficulty): Gen {
-  const a = rand(2, 6)
-  const n = rand(2, 4)
   if (d === 'easy') {
-    const correct = polyTex([[a * n, n - 1]])
-    const { choices, answerIndex } = shuffleChoices(correct, [polyTex([[a, n - 1]]), polyTex([[a * n, n]]), polyTex([[a * (n - 1), n - 1]]), polyTex([[a * n, n + 1]])])
+    const power = () => {
+      const a = rand(2, 6)
+      const n = rand(2, 4)
+      const correct = polyTex([[a * n, n - 1]])
+      const { choices, answerIndex } = shuffleChoices(correct, [polyTex([[a, n - 1]]), polyTex([[a * n, n]]), polyTex([[a * (n - 1), n - 1]]), polyTex([[a * n, n + 1]])])
+      return {
+        kind: 'choice' as const,
+        prompt: `Find the derivative ${m("f'(x)")}.`,
+        display: `f(x) = ${polyTex([[a, n]])}`,
+        choices,
+        answerIndex,
+        hint: `Power rule: ${m('\\frac{d}{dx} x^n = n x^{n-1}')}.`,
+        steps: [`Bring the exponent down and multiply: ${m(`${n} \\cdot ${a} = ${a * n}`)}.`, `Lower the exponent by one: ${m(`f'(x) = ${correct}`)}.`],
+      }
+    }
+    const constant = () => {
+      const c = rand(2, 9)
+      const { choices, answerIndex } = shuffleChoices('0', ['1', `${c}`, 'x'])
+      return {
+        kind: 'choice' as const,
+        prompt: `Find the derivative ${m("f'(x)")}.`,
+        display: `f(x) = ${c}`,
+        choices,
+        answerIndex,
+        hint: `A constant never changes, so its rate of change is zero.`,
+        steps: [`The graph of ${m(`f(x) = ${c}`)} is a flat horizontal line.`, `A flat line has slope ${m('0')}, so ${m(`f'(x) = 0`)}.`],
+      }
+    }
+    const linear = () => {
+      const a = rand(2, 9)
+      const b = rand(1, 9)
+      const { choices, answerIndex } = shuffleChoices(`${a}`, [`${b}`, `${a}x`, 'x'])
+      return {
+        kind: 'choice' as const,
+        prompt: `Find the derivative ${m("f'(x)")}.`,
+        display: `f(x) = ${a}x + ${b}`,
+        choices,
+        answerIndex,
+        hint: `The slope of a line is its derivative. The constant ${m(`${b}`)} contributes ${m('0')}.`,
+        steps: [`${m('\\frac{d}{dx} kx = k')} and ${m('\\frac{d}{dx} k = 0')}.`, `So ${m(`f'(x) = ${a}`)}.`],
+      }
+    }
+    return pick([power, constant, linear])()
+  }
+  if (d === 'medium') {
+    const poly = () => {
+      const a = rand(2, 6)
+      const n = rand(2, 4)
+      const b = nonZero(-5, 5)
+      const terms: [number, number][] = [[a, n], [b, 1]]
+      const deriv = terms.map(([k, p]) => [k * p, p - 1] as [number, number])
+      const correct = polyTex(deriv)
+      const { choices, answerIndex } = shuffleChoices(correct, [
+        polyTex(terms.map(([k, p]) => [k, p - 1])),
+        polyTex(terms.map(([k, p]) => [k * p, p])),
+        polyTex(deriv.slice(0, -1)),
+      ])
+      return {
+        kind: 'choice' as const,
+        prompt: `Find the derivative ${m("f'(x)")}.`,
+        display: `f(x) = ${polyTex(terms)}`,
+        choices,
+        answerIndex,
+        hint: 'Differentiate each term on its own with the power rule, then add the results.',
+        steps: [`Apply ${m('\\frac{d}{dx} kx^n = knx^{n-1}')} to each term.`, `${m(`f'(x) = ${correct}`)}.`],
+      }
+    }
+    const chain = () => {
+      const b = rand(2, 6)
+      const n = rand(3, 5)
+      const correct = `${n}(x ${signed(b)})^{${n - 1}}`
+      const { choices, answerIndex } = shuffleChoices(correct, [
+        `${n}(x ${signed(b)})^{${n}}`,
+        `(x ${signed(b)})^{${n - 1}}`,
+        `${n - 1}(x ${signed(b)})^{${n - 2}}`,
+      ])
+      return {
+        kind: 'choice' as const,
+        prompt: `Find the derivative ${m("f'(x)")}.`,
+        display: `f(x) = (x ${signed(b)})^{${n}}`,
+        choices,
+        answerIndex,
+        hint: `Chain rule: differentiate the outside power, then multiply by the derivative of the inside (${m('1')}).`,
+        steps: [`Bring the power down: ${m(`${n}(x ${signed(b)})^{${n - 1}}`)}.`, `The inside ${m(`x ${signed(b)}`)} has derivative ${m('1')}, so ${m(`f'(x) = ${correct}`)}.`],
+      }
+    }
+    const trig = () => {
+      const fn = pick(['sin', 'cos'] as const)
+      const correct = fn === 'sin' ? '\\cos x' : '-\\sin x'
+      const { choices, answerIndex } = shuffleChoices(correct, fn === 'sin' ? ['-\\cos x', '\\sin x', '-\\sin x'] : ['\\sin x', '\\cos x', '-\\cos x'])
+      return {
+        kind: 'choice' as const,
+        prompt: `Find the derivative ${m("f'(x)")}.`,
+        display: `f(x) = \\${fn} x`,
+        choices,
+        answerIndex,
+        hint: fn === 'sin' ? `The derivative of sine is cosine: ${m('\\frac{d}{dx}\\sin x = \\cos x')}.` : `The derivative of cosine is negative sine: ${m("\\frac{d}{dx}\\cos x = -\\sin x")}.`,
+        steps: [
+          fn === 'sin' ? `Slope of ${m('\\sin x')} follows the ${m('\\cos x')} curve.` : `Slope of ${m('\\cos x')} is ${m('-\\sin x')}.`,
+          `So ${m(`f'(x) = ${correct}`)}.`,
+        ],
+      }
+    }
+    const product = () => {
+      const a = rand(2, 5)
+      const b = rand(1, 6)
+      const correct = polyTex([[2 * a, 1], [b, 0]])
+      const { choices, answerIndex } = shuffleChoices(correct, [polyTex([[a, 1], [b, 0]]), polyTex([[a, 1]]), polyTex([[2 * a, 1]])])
+      return {
+        kind: 'choice' as const,
+        prompt: `Find the derivative ${m("f'(x)")}.`,
+        display: `f(x) = x(${a}x ${signed(b)})`,
+        choices,
+        answerIndex,
+        hint: `Product rule: ${m("(uv)' = u'v + uv'")}, with ${m('u = x')} and ${m(`v = ${a}x ${signed(b)}`)}.`,
+        steps: [`Product rule: ${m("(uv)' = u'v + uv'")}, with ${m('u = x')} and ${m(`v = ${a}x ${signed(b)}`)}.`, `So ${m(`f'(x) = ${correct}`)}.`],
+      }
+    }
+    return pick([poly, chain, trig, product])()
+  }
+  // Hard: chain, trig, product, quotient, and multi-term polynomials.
+  const poly = () => {
+    const a = rand(2, 6)
+    const b = nonZero(-5, 5)
+    const c = nonZero(-6, 6)
+    const terms: [number, number][] = [[a, 3], [b, 2], [c, 1]]
+    const deriv = terms.map(([k, p]) => [k * p, p - 1] as [number, number])
+    const correct = polyTex(deriv)
+    const { choices, answerIndex } = shuffleChoices(correct, [
+      polyTex(terms.map(([k, p]) => [k, p - 1])),
+      polyTex(terms.map(([k, p]) => [k * p, p])),
+      polyTex(deriv.slice(0, -1)),
+      polyTex(deriv.map(([k, p], i) => [i === 0 ? k + 1 : k, p])),
+    ])
     return {
-      kind: 'choice',
+      kind: 'choice' as const,
       prompt: `Find the derivative ${m("f'(x)")}.`,
-      display: `f(x) = ${polyTex([[a, n]])}`,
+      display: `f(x) = ${polyTex(terms)}`,
       choices,
       answerIndex,
-      diagram: { type: 'graph', fn: (x) => a * x ** n, label: `f(x) = ${a}x^${n}`, xMin: -2, xMax: 2 },
-      hint: `Power rule: ${m('\\frac{d}{dx} x^n = n x^{n-1}')}.`,
-      steps: [`Bring the exponent down and multiply: ${m(`${n} \\cdot ${a} = ${a * n}`)}.`, `Lower the exponent by one: ${m(`f'(x) = ${correct}`)}.`],
+      hint: 'Differentiate each term on its own with the power rule, then add the results.',
+      steps: [`Apply ${m('\\frac{d}{dx} kx^n = knx^{n-1}')} to each term.`, `${m(`f'(x) = ${correct}`)}.`],
     }
   }
-  const b = nonZero(-5, 5)
-  const c = d === 'hard' ? nonZero(-6, 6) : 0
-  const terms: [number, number][] = d === 'hard' ? [[a, 3], [b, 2], [c, 1]] : [[a, n], [b, 1]]
-  const deriv = terms.map(([k, p]) => [k * p, p - 1] as [number, number])
-  const correct = polyTex(deriv)
-  const { choices, answerIndex } = shuffleChoices(correct, [
-    polyTex(terms.map(([k, p]) => [k, p - 1])),
-    polyTex(terms.map(([k, p]) => [k * p, p])),
-    polyTex(deriv.slice(0, -1)),
-    polyTex(deriv.map(([k, p], i) => [i === 0 ? k + 1 : k, p])),
-  ])
-  const f = (x: number) => terms.reduce((s, [k, p]) => s + k * x ** p, 0)
-  return {
-    kind: 'choice',
-    prompt: `Find the derivative ${m("f'(x)")}.`,
-    display: `f(x) = ${polyTex(terms)}`,
-    choices,
-    answerIndex,
-    diagram: { type: 'graph', fn: f, label: 'f(x)', xMin: -2, xMax: 2 },
-    hint: 'Differentiate each term on its own with the power rule, then add the results.',
-    steps: [
-      `Apply ${m('\\frac{d}{dx} kx^n = knx^{n-1}')} to each term.`,
-      `${m(`f'(x) = ${correct}`)}.`,
-    ],
+  const chain = () => {
+    const a = rand(2, 4)
+    const b = rand(1, 5)
+    const n = rand(3, 5)
+    const inner = `${a}x ${signed(b)}`
+    const correct = `${a * n}(${inner})^{${n - 1}}`
+    const { choices, answerIndex } = shuffleChoices(correct, [
+      `${n}(${inner})^{${n - 1}}`,
+      `${a * n}(${inner})^{${n}}`,
+      `${a}(${inner})^{${n - 1}}`,
+    ])
+    return {
+      kind: 'choice' as const,
+      prompt: `Use the chain rule to find the derivative ${m("f'(x)")}.`,
+      display: `f(x) = (${inner})^{${n}}`,
+      choices,
+      answerIndex,
+      hint: `Chain rule: bring the power down, then multiply by the derivative of the inside, ${m(`${a}`)}.`,
+      steps: [`${m(`\\frac{d}{dx}(${inner})^{${n}} = ${n}(${inner})^{${n - 1}} \\cdot ${a}`)}.`, `So ${m(`f'(x) = ${correct}`)}.`],
+    }
   }
+  const trigChain = () => {
+    const k = pick([1, 2, 3])
+    const arg = k === 1 ? 'x' : `${k}x`
+    const fn = pick(['sin', 'cos', 'tan'] as const)
+    let correct: string
+    let distractors: string[]
+    if (fn === 'sin') {
+      correct = k === 1 ? '\\cos x' : `${k}\\cos(${arg})`
+      distractors = k === 1 ? ['-\\cos x', '\\sin x', '-\\sin x'] : [`${k}\\sin(${arg})`, `-${k}\\cos(${arg})`, `\\cos(${arg})`]
+    } else if (fn === 'cos') {
+      correct = k === 1 ? '-\\sin x' : `-${k}\\sin(${arg})`
+      distractors = k === 1 ? ['\\sin x', '\\cos x', '-\\cos x'] : [`${k}\\sin(${arg})`, `${k}\\cos(${arg})`, `-${k}\\cos(${arg})`]
+    } else {
+      correct = k === 1 ? '\\sec^2 x' : `${k}\\sec^2(${arg})`
+      distractors = k === 1 ? ['\\sec x', '-\\sec^2 x', '\\tan x \\sec x'] : [`${k}\\sec(${arg})`, `-${k}\\sec^2(${arg})`, `\\sec^2(${arg})`]
+    }
+    const { choices, answerIndex } = shuffleChoices(correct, distractors)
+    return {
+      kind: 'choice' as const,
+      prompt: `Use the chain rule to find the derivative ${m("f'(x)")}.`,
+      display: `f(x) = \\${fn}(${arg})`,
+      choices,
+      answerIndex,
+      hint: `Keep the chain rule in mind: differentiate the trig function, then multiply by the inside derivative, ${m(`${k}`)}.`,
+      steps: [
+        `The inside is ${m(`${k}x`)}, whose derivative is ${m(`${k}`)}.`,
+        `So ${m(`f'(x) = ${correct}`)}.`,
+      ],
+    }
+  }
+  const product = () => {
+    const a = rand(1, 4)
+    const b = rand(1, 6)
+    const c = rand(1, 4)
+    const d2 = rand(1, 6)
+    const correct = polyTex([[2 * a * c, 1], [a * d2 + b * c, 0]])
+    const { choices, answerIndex } = shuffleChoices(correct, [
+      polyTex([[a * c, 1], [b * d2, 0]]),
+      polyTex([[2 * a * c, 1], [a * d2 - b * c, 0]]),
+      polyTex([[a * c, 2], [a * d2 + b * c, 1]]),
+    ])
+    return {
+      kind: 'choice' as const,
+      prompt: `Use the product rule to find the derivative ${m("f'(x)")}.`,
+      display: `f(x) = (${a}x ${signed(b)})(${c}x ${signed(d2)})`,
+      choices,
+      answerIndex,
+      hint: `Product rule: ${m("(uv)' = u'v + uv'")}.`,
+      steps: [
+        `${m(`u'v + uv' = ${a}(${c}x ${signed(d2)}) + ${c}(${a}x ${signed(b)})`)}.`,
+        `So ${m(`f'(x) = ${correct}`)}.`,
+      ],
+    }
+  }
+  const productTrig = () => {
+    const n = pick([2, 3])
+    const lead = n === 2 ? '2x' : '3x^2'
+    const correct = `${lead}\\sin x + x^{${n}}\\cos x`
+    const { choices, answerIndex } = shuffleChoices(correct, [
+      `${lead}\\cos x + x^{${n}}\\sin x`,
+      `${lead}\\sin x - x^{${n}}\\cos x`,
+      `${lead}\\sin x`,
+    ])
+    return {
+      kind: 'choice' as const,
+      prompt: `Use the product rule to find the derivative ${m("f'(x)")}.`,
+      display: `f(x) = x^{${n}}\\sin x`,
+      choices,
+      answerIndex,
+      hint: `Product rule with ${m(`u = x^{${n}}`)} and ${m('v = \\sin x')}: ${m("(uv)' = u'v + uv'")}.`,
+      steps: [
+        `${m(`u'v + uv' = ${n}x^{${n - 1}}\\sin x + x^{${n}}\\cos x`)}.`,
+        `So ${m(`f'(x) = ${correct}`)}.`,
+      ],
+    }
+  }
+  const quotient = () => {
+    const a = rand(2, 6)
+    const b = rand(1, 6)
+    const denom = `x ${signed(b)}`
+    const correct = `\\frac{${a * b}}{(${denom})^2}`
+    const { choices, answerIndex } = shuffleChoices(correct, [
+      `\\frac{${a}}{(${denom})^2}`,
+      `\\frac{${a * b}}{${denom}}`,
+      `-\\frac{${a * b}}{(${denom})^2}`,
+    ])
+    return {
+      kind: 'choice' as const,
+      prompt: `Use the quotient rule to find the derivative ${m("f'(x)")}.`,
+      display: `f(x) = \\frac{${a}x}{${denom}}`,
+      choices,
+      answerIndex,
+      hint: `Quotient rule: ${m("\\left(\\frac{u}{v}\\right)' = \\frac{u'v - uv'}{v^2}")}, with ${m(`u = ${a}x`)} and ${m(`v = ${denom}`)}.`,
+      steps: [
+        `${m(`\\frac{u'v - uv'}{v^2} = \\frac{${a}(${denom}) - ${a}x}{(${denom})^2}`)}.`,
+        `The top simplifies to ${m(`${a * b}`)}, so ${m(`f'(x) = ${correct}`)}.`,
+      ],
+    }
+  }
+  return pick([poly, chain, trigChain, product, productTrig, quotient])()
 }
 
 function tangents(d: Difficulty): Gen {
@@ -819,39 +1219,223 @@ function tangents(d: Difficulty): Gen {
   }
 }
 
-function integrals(d: Difficulty): Gen {
-  const k = rand(1, d === 'hard' ? 3 : 4)
+/* ================= Calculus: Integrals ================= */
+
+function indefiniteIntegrals(d: Difficulty): Gen {
   if (d === 'easy') {
-    const c = rand(2, 6)
+    const constant = () => {
+      const k = rand(2, 9)
+      const correct = `${k}x + C`
+      const { choices, answerIndex } = shuffleChoices(correct, [`${k}x`, `x + C`, `${k} + C`])
+      return {
+        kind: 'choice' as const,
+        prompt: 'Find the indefinite integral (remember the + C).',
+        display: `\\int ${k} \\, dx`,
+        choices,
+        answerIndex,
+        hint: `An antiderivative of a constant ${m(`${k}`)} is ${m(`${k}x`)}, and every indefinite integral ends with ${m('+ C')}.`,
+        steps: [`${m(`\\int ${k}\\,dx = ${k}x`)}.`, `Add the constant: ${m(`${k}x + C`)}.`],
+      }
+    }
+    const power = () => {
+      const n = rand(2, 4)
+      const correct = `\\frac{x^{${n + 1}}}{${n + 1}} + C`
+      const { choices, answerIndex } = shuffleChoices(correct, [`\\frac{x^{${n + 1}}}{${n + 1}}`, `x^{${n}} + C`, `${n}x^{${n - 1}} + C`])
+      return {
+        kind: 'choice' as const,
+        prompt: 'Find the indefinite integral (remember the + C).',
+        display: `\\int x^{${n}} \\, dx`,
+        choices,
+        answerIndex,
+        hint: `Reverse the power rule: raise the exponent by one, then divide by the new exponent.`,
+        steps: [`${m(`\\int x^{${n}}\\,dx = \\frac{x^{${n + 1}}}{${n + 1}}`)}.`, `Add the constant: ${m(correct)}.`],
+      }
+    }
+    const linear = () => {
+      const k = 2 * rand(2, 6)
+      const correct = `${k / 2}x^2 + C`
+      const { choices, answerIndex } = shuffleChoices(correct, [`${k}x^2 + C`, `${k / 2}x^2`, `${k}x + C`])
+      return {
+        kind: 'choice' as const,
+        prompt: 'Find the indefinite integral (remember the + C).',
+        display: `\\int ${k}x \\, dx`,
+        choices,
+        answerIndex,
+        hint: `An antiderivative of ${m(`${k}x`)} is ${m(`${k / 2}x^2`)}, since differentiating brings back ${m(`${k}x`)}.`,
+        steps: [`${m(`\\int ${k}x\\,dx = ${k / 2}x^2`)}.`, `Add the constant: ${m(correct)}.`],
+      }
+    }
+    const trig = () => {
+      const fn = pick(['sin', 'cos'] as const)
+      const correct = fn === 'sin' ? '-\\cos x + C' : '\\sin x + C'
+      const { choices, answerIndex } = shuffleChoices(correct, fn === 'sin' ? ['\\cos x + C', '\\sin x + C', '-\\sin x + C'] : ['\\cos x + C', '-\\sin x + C', '\\sin x - C'])
+      return {
+        kind: 'choice' as const,
+        prompt: 'Find the indefinite integral (remember the + C).',
+        display: `\\int \\${fn} x \\, dx`,
+        choices,
+        answerIndex,
+        hint: fn === 'sin' ? `Ask: what function has ${m(`\\${fn} x`)} as its derivative? Then add ${m('+ C')}.` : `Ask: what function has ${m(`\\${fn} x`)} as its derivative? Then add ${m('+ C')}.`,
+        steps: [
+          fn === 'sin' ? `The derivative of ${m('-\\cos x')} is ${m('\\sin x')}.` : `The derivative of ${m('\\sin x')} is ${m('\\cos x')}.`,
+          `So ${m(`\\int \\${fn} x\\,dx = ${correct}`)}.`,
+        ],
+      }
+    }
+    return pick([constant, power, linear, trig])()
+  }
+  if (d === 'medium') {
+    const poly = () => {
+      const j = rand(1, 4)
+      const b = nonZero(-5, 5)
+      const correct = `${j}x^3 ${signed(b)}x + C`
+      const { choices, answerIndex } = shuffleChoices(correct, [`${j}x^3 ${signed(b)}x`, `${3 * j}x^3 ${signed(b)}x + C`, `${j}x^2 ${signed(b)}x + C`])
+      return {
+        kind: 'choice' as const,
+        prompt: 'Find the indefinite integral (remember the + C).',
+        display: `\\int ${3 * j}x^2 ${signed(b)} \\, dx`,
+        choices,
+        answerIndex,
+        hint: `Integrate each term separately: ${m('\\int kx^n\\,dx = \\frac{k}{n+1}x^{n+1}')} and ${m('\\int k\\,dx = kx')}.`,
+        steps: [`${m(`\\int ${3 * j}x^2\\,dx = ${j}x^3`)} and ${m(`\\int ${b}\\,dx = ${b}x`)}.`, `So ${m(`\\int ${3 * j}x^2 ${signed(b)}\\,dx = ${correct}`)}.`],
+      }
+    }
+    const power = () => {
+      const n = pick([2, 3])
+      const j = rand(1, 4)
+      const k = (n + 1) * j
+      const correct = `${j}x^{${n + 1}} + C`
+      const { choices, answerIndex } = shuffleChoices(correct, [`${k}x^{${n + 1}} + C`, `${j}x^{${n}} + C`, `\\frac{${k}x^{${n + 1}}}{${n + 1}} + C`])
+      return {
+        kind: 'choice' as const,
+        prompt: 'Find the indefinite integral (remember the + C).',
+        display: `\\int ${k}x^{${n}} \\, dx`,
+        choices,
+        answerIndex,
+        hint: `Divide by the new exponent: ${m(`\\int ${k}x^{${n}}\\,dx = \\frac{${k}}{${n + 1}}x^{${n + 1}} + C`)}.`,
+        steps: [`${m(`\\frac{${k}}{${n + 1}} = ${j}`)}.`, `So ${m(`\\int ${k}x^{${n}}\\,dx = ${correct}`)}.`],
+      }
+    }
+    return pick([poly, power])()
+  }
+  const poly = () => {
+    const j = rand(1, 3)
+    const j2 = rand(1, 3)
+    const correct = `${j}x^4 ${signed(3 * j2)}x^3 + C`
+    const { choices, answerIndex } = shuffleChoices(correct, [`${4 * j}x^4 ${signed(3 * j2)}x^3 + C`, `${j}x^4 ${signed(j2)}x^3 + C`, `${j}x^4 ${signed(3 * j2)}x^2 + C`])
     return {
+      kind: 'choice' as const,
+      prompt: 'Find the indefinite integral (remember the + C).',
+      display: `\\int ${4 * j}x^3 + ${3 * j2}x^2 \\, dx`,
+      choices,
+      answerIndex,
+      hint: `Integrate each term separately, dividing each coefficient by its new exponent.`,
+      steps: [`${m(`\\int ${4 * j}x^3\\,dx = ${j}x^4`)} and ${m(`\\int ${3 * j2}x^2\\,dx = ${j2}x^3`)}.`, `So ${m(correct)}.`],
+    }
+  }
+  const trig = () => {
+    const correct = '-\\cos x + \\sin x + C'
+    const { choices, answerIndex } = shuffleChoices(correct, ['\\cos x - \\sin x + C', '-\\cos x - \\sin x + C', '\\sin x - \\cos x'])
+    return {
+      kind: 'choice' as const,
+      prompt: 'Find the indefinite integral (remember the + C).',
+      display: '\\int (\\sin x + \\cos x) \\, dx',
+      choices,
+      answerIndex,
+      hint: `Integrate each trig term separately, then add ${m('+ C')}.`,
+      steps: [`${m('\\int \\sin x\\,dx = -\\cos x')} and ${m('\\int \\cos x\\,dx = \\sin x')}.`, `So ${m(correct)}.`],
+    }
+  }
+  const secant = () => {
+    const { choices, answerIndex } = shuffleChoices('\\tan x + C', ['\\sec^2 x + C', '-\\tan x + C', '\\sec x + C'])
+    return {
+      kind: 'choice' as const,
+      prompt: 'Find the indefinite integral (remember the + C).',
+      display: '\\int \\sec^2 x \\, dx',
+      choices,
+      answerIndex,
+      hint: `Think backwards from derivatives: which function has ${m('\\sec^2 x')} as its derivative?`,
+      steps: [`${m('\\frac{d}{dx}\\tan x = \\sec^2 x')}.`, `So ${m('\\int \\sec^2 x\\,dx = \\tan x + C')}.`],
+    }
+  }
+  return pick([poly, trig, secant])()
+}
+
+function definiteIntegrals(d: Difficulty): Gen {
+  if (d === 'easy') {
+    const k = rand(2, 5)
+    const c = rand(2, 6)
+    const rectangle = () => ({
       ...input(c * k),
       prompt: 'Evaluate the definite integral (the shaded area).',
       display: `\\int_0^{${k}} ${c} \\, dx`,
-      diagram: { type: 'graph', fn: () => c, label: `y = ${c}`, xMin: -1, xMax: k + 1, shade: [0, k] },
+      diagram: { type: 'graph', fn: () => c, label: `y = ${c}`, xMin: -1, xMax: k + 1, shade: [0, k] as [number, number] },
       hint: `The shaded region is a rectangle with height ${m(`${c}`)} and width ${m(`${k}`)}.`,
       steps: [`${m(`\\int ${c}\\,dx = ${c}x`)}.`, `${m(`\\left[${c}x\\right]_0^{${k}} = ${c * k} - 0 = ${c * k}`)}.`],
-    }
+    })
+    const triangle = () => ({
+      ...input(1),
+      prompt: 'Evaluate the definite integral (the shaded area).',
+      display: '\\int_0^1 2x \\, dx',
+      diagram: { type: 'graph', fn: (x: number) => 2 * x, label: 'y = 2x', xMin: -1, xMax: 2, shade: [0, 1] as [number, number] },
+      hint: 'The shaded region is a triangle with base 1 and height 2.',
+      steps: [`${m('\\int 2x\\,dx = x^2')}.`, `${m(`\\left[x^2\\right]_0^{1} = 1 - 0 = 1`)}.`],
+    })
+    return pick([rectangle, triangle])()
   }
-  if (d === 'hard') {
+  if (d === 'medium') {
+    const k = rand(2, 5)
+    const a = rand(1, 4) * 2
+    const line = () => {
+      const v = (a * k * k) / 2
+      return {
+        ...input(v),
+        prompt: 'Evaluate the definite integral (the shaded area).',
+        display: `\\int_0^{${k}} ${a}x \\, dx`,
+        diagram: { type: 'graph', fn: (x: number) => a * x, label: `y = ${a}x`, xMin: -1, xMax: k + 1, shade: [0, k] as [number, number] },
+        hint: `An antiderivative of ${m(`${a}x`)} is ${m(`${coef(a / 2)}x^2`)}.`,
+        steps: [`${m(`\\int ${a}x\\,dx = ${coef(a / 2)}x^2`)}.`, `${m(`\\left[${coef(a / 2)}x^2\\right]_0^{${k}} = ${a / 2} \\cdot ${k * k} - 0 = ${v}`)}.`],
+      }
+    }
+    const offset = () => {
+      const h = rand(2, 6)
+      const lo = rand(1, 3)
+      const hi = lo + rand(2, 5)
+      const v = h * (hi - lo)
+      return {
+        ...input(v),
+        prompt: 'Evaluate the definite integral.',
+        display: `\\int_{${lo}}^{${hi}} ${h} \\, dx`,
+        diagram: { type: 'graph', fn: () => h, label: `y = ${h}`, xMin: -1, xMax: hi + 1, shade: [lo, hi] as [number, number] },
+        hint: `The shaded region is a rectangle of height ${m(`${h}`)} and width ${m(`${hi} - ${lo} = ${hi - lo}`)}.`,
+        steps: [`${m(`\\int ${h}\\,dx = ${h}x`)}.`, `${m(`\\left[${h}x\\right]_{${lo}}^{${hi}} = ${h * hi} - ${h * lo} = ${v}`)}.`],
+      }
+    }
+    return pick([line, offset])()
+  }
+  const cubic = () => {
+    const k = rand(2, 4)
     return {
       ...input(k ** 3),
       prompt: 'Evaluate the definite integral (the shaded area).',
       display: `\\int_0^{${k}} 3x^2 \\, dx`,
-      diagram: { type: 'graph', fn: (x) => 3 * x * x, label: 'y = 3x²', xMin: -1, xMax: k + 1, shade: [0, k] },
+      diagram: { type: 'graph', fn: (x: number) => 3 * x * x, label: 'y = 3x²', xMin: -1, xMax: k + 1, shade: [0, k] as [number, number] },
       hint: `An antiderivative of ${m('3x^2')} is ${m('x^3')}.`,
       steps: [`${m('\\int 3x^2\\,dx = x^3')}.`, `${m(`\\left[x^3\\right]_0^{${k}} = ${k ** 3} - 0 = ${k ** 3}`)}.`],
     }
   }
-  const a = rand(1, 4) * 2
-  const v = (a * k * k) / 2
-  return {
-    ...input(v),
-    prompt: 'Evaluate the definite integral (the shaded area).',
-    display: `\\int_0^{${k}} ${a}x \\, dx`,
-    diagram: { type: 'graph', fn: (x) => a * x, label: `y = ${a}x`, xMin: -1, xMax: k + 1, shade: [0, k] },
-    hint: `An antiderivative of ${m(`${a}x`)} is ${m(`${coef(a / 2)}x^2`)}.`,
-    steps: [`${m(`\\int ${a}x\\,dx = ${coef(a / 2)}x^2`)}.`, `${m(`\\left[${coef(a / 2)}x^2\\right]_0^{${k}} = ${a / 2} \\cdot ${k * k} - 0 = ${v}`)}.`],
+  const cubicPlus = () => {
+    const k = rand(1, 3)
+    return {
+      ...input(k ** 3 + k),
+      prompt: 'Evaluate the definite integral.',
+      display: `\\int_0^{${k}} (3x^2 + 1) \\, dx`,
+      diagram: { type: 'graph', fn: (x: number) => 3 * x * x + 1, label: 'y = 3x² + 1', xMin: -1, xMax: k + 1, shade: [0, k] as [number, number] },
+      hint: `Integrate each term: an antiderivative of ${m('3x^2 + 1')} is ${m('x^3 + x')}.`,
+      steps: [`${m('\\int (3x^2 + 1)\\,dx = x^3 + x')}.`, `${m(`\\left[x^3 + x\\right]_0^{${k}} = ${k ** 3} + ${k} = ${k ** 3 + k}`)}.`],
+    }
   }
+  return pick([cubic, cubicPlus])()
 }
 
 /* ================= Registry ================= */
@@ -892,7 +1476,8 @@ export const SUBTOPICS: Record<Topic, Subtopic[]> = {
   calculus: [
     { id: 'derivatives', label: 'Derivatives', gen: derivatives },
     { id: 'tangents', label: 'Tangent Lines', gen: tangents },
-    { id: 'integrals', label: 'Integrals', gen: integrals },
+    { id: 'indefinite-integrals', label: 'Indefinite Integrals', gen: indefiniteIntegrals },
+    { id: 'definite-integrals', label: 'Definite Integrals', gen: definiteIntegrals },
   ],
 }
 

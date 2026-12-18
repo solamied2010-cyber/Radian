@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Infinity as InfinityIcon, Shapes } from 'lucide-react'
+import { ArrowRight, BookOpen, Compass, Heart, Infinity as InfinityIcon, Shapes } from 'lucide-react'
 
 import { Tex } from '@/components/math'
 import { Logo } from '@/components/radian/app-header'
@@ -98,6 +98,32 @@ export function HomeView({ onStart, onOpenTopic }: { onStart: () => void; onOpen
             )
           })}
         </ul>
+      </section>
+
+      <section aria-labelledby="mission-title" className="flex justify-center">
+        <div className="flex w-full max-w-3xl flex-col gap-4 rounded-3xl border-2 border-hint/30 bg-hint-soft p-6 shadow-xs sm:p-8">
+          <p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-hint uppercase">
+            <Heart className="size-4" aria-hidden="true" />
+            Our Mission &amp; Story
+          </p>
+          <h2 id="mission-title" className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+            Built by a student, for every student
+          </h2>
+          <div className="flex flex-col gap-3 leading-relaxed text-pretty">
+            <p>
+              Radian was created by an 11th-grade student with one goal: to make math accessible, engaging, and exploratory for everyone — from 1st
+              graders just learning addition to high schoolers mastering calculus.
+            </p>
+            <p className="text-muted-foreground">
+              Because math was never meant to be a wall of repetitive drills. It is about curiosity and exploration — the joy of asking "what happens
+              if…" and finding out for yourself.
+            </p>
+          </div>
+          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <Compass className="size-4 text-topic-ink" aria-hidden="true" />
+            Explore a topic above and see where your curiosity takes you.
+          </p>
+        </div>
       </section>
     </main>
   )
