@@ -1365,7 +1365,7 @@ function definiteIntegrals(d: Difficulty): Gen {
   if (d === 'easy') {
     const k = rand(2, 5)
     const c = rand(2, 6)
-    const rectangle = () => ({
+    const rectangle = (): Gen => ({
       ...input(c * k),
       prompt: 'Evaluate the definite integral (the shaded area).',
       display: `\\int_0^{${k}} ${c} \\, dx`,
@@ -1373,7 +1373,7 @@ function definiteIntegrals(d: Difficulty): Gen {
       hint: `The shaded region is a rectangle with height ${m(`${c}`)} and width ${m(`${k}`)}.`,
       steps: [`${m(`\\int ${c}\\,dx = ${c}x`)}.`, `${m(`\\left[${c}x\\right]_0^{${k}} = ${c * k} - 0 = ${c * k}`)}.`],
     })
-    const triangle = () => ({
+    const triangle = (): Gen => ({
       ...input(1),
       prompt: 'Evaluate the definite integral (the shaded area).',
       display: '\\int_0^1 2x \\, dx',
@@ -1386,7 +1386,7 @@ function definiteIntegrals(d: Difficulty): Gen {
   if (d === 'medium') {
     const k = rand(2, 5)
     const a = rand(1, 4) * 2
-    const line = () => {
+    const line = (): Gen => {
       const v = (a * k * k) / 2
       return {
         ...input(v),
@@ -1397,7 +1397,7 @@ function definiteIntegrals(d: Difficulty): Gen {
         steps: [`${m(`\\int ${a}x\\,dx = ${coef(a / 2)}x^2`)}.`, `${m(`\\left[${coef(a / 2)}x^2\\right]_0^{${k}} = ${a / 2} \\cdot ${k * k} - 0 = ${v}`)}.`],
       }
     }
-    const offset = () => {
+    const offset = (): Gen => {
       const h = rand(2, 6)
       const lo = rand(1, 3)
       const hi = lo + rand(2, 5)
@@ -1413,7 +1413,7 @@ function definiteIntegrals(d: Difficulty): Gen {
     }
     return pick([line, offset])()
   }
-  const cubic = () => {
+  const cubic = (): Gen => {
     const k = rand(2, 4)
     return {
       ...input(k ** 3),
@@ -1424,7 +1424,7 @@ function definiteIntegrals(d: Difficulty): Gen {
       steps: [`${m('\\int 3x^2\\,dx = x^3')}.`, `${m(`\\left[x^3\\right]_0^{${k}} = ${k ** 3} - 0 = ${k ** 3}`)}.`],
     }
   }
-  const cubicPlus = () => {
+  const cubicPlus = (): Gen => {
     const k = rand(1, 3)
     return {
       ...input(k ** 3 + k),

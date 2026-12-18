@@ -1,7 +1,7 @@
 "use client";
 
 import confetti from "canvas-confetti";
-import { Eye, Lightbulb, RefreshCw, X } from "lucide-react";
+import { BookOpen, Check, Flame, Lightbulb, RefreshCw, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -141,6 +141,7 @@ export function RadianApp() {
 
   const answered = status !== "idle";
   const locked = status === "correct" || status === "revealed";
+  const wrong = status === "wrong";
   const revealed = status === "revealed";
   const canSubmit =
     problem !== null &&
@@ -279,6 +280,12 @@ export function RadianApp() {
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
+                  {problem && (
+                    <QuestionTimer
+                      resetKey={problemKey(problem)}
+                      paused={locked}
+                    />
+                  )}
                   {lesson && (
                     <Button
                       type="button"
@@ -347,17 +354,17 @@ export function RadianApp() {
                       >
                         {problem.choices.map((c, i) => {
                           const isAnswer =
-                            answered && i === problem.answerIndex;
+                            locked && i === problem.answerIndex;
                           const isWrongPick =
-                            status === "wrong" && i === selected;
-                          const isPicked = selected === i && !answered;
+                            wrong && i === selected;
+                          const isPicked = selected === i && !locked;
                           return (
                             <button
                               key={i}
                               type="button"
                               role="radio"
                               aria-checked={selected === i}
-                              disabled={answered}
+                              disabled={locked}
                               onClick={() => setSelected(i)}
                               className={cn(
                                 "flex min-h-16 items-center gap-3 rounded-xl border-2 bg-card px-4 py-3 text-left text-lg transition-all duration-200 focus-visible:ring-3 focus-visible:ring-topic/40 focus-visible:outline-hidden",
@@ -369,7 +376,7 @@ export function RadianApp() {
                                   "animate-pop border-success bg-success-soft",
                                 isWrongPick &&
                                   "border-destructive bg-destructive-soft",
-                                answered &&
+                                locked &&
                                   !isAnswer &&
                                   !isWrongPick &&
                                   "opacity-60",
@@ -413,7 +420,7 @@ export function RadianApp() {
                           id="answer"
                           value={typed}
                           onChange={(e) => setTyped(e.target.value)}
-                          disabled={answered}
+                          disabled={locked}
                           inputMode="text"
                           autoComplete="off"
                           placeholder="Type a number, e.g. 12, -3.5 or 3/4"
@@ -437,7 +444,7 @@ export function RadianApp() {
                       disabled={!answered && !canSubmit}
                       className="h-11 rounded-full bg-topic px-7 text-base text-topic-foreground transition-all hover:bg-topic/90 hover:shadow-md active:scale-95"
                     >
-                      {answered ? "Next Problem" : "Check Answer"}
+                      {locked ? "Next Problem" : "Check Answer"}
                     </Button>
                     <Button
                       type="button"
@@ -502,19 +509,38 @@ export function RadianApp() {
                         )}
                       </div>
                     )}
-                    {status === "wrong" && (
+                    {wrong && (
                       <div
                         data-testid="feedback"
-                        className="flex animate-rise items-start gap-3 rounded-xl border border-destructive/40 bg-destructive-soft p-4"
+                        className="flex animate-rise flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive-soft p-4"
                       >
                         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground">
                           <X className="size-4" />
                         </span>
-                        <p className="min-w-0 font-medium">
-                          Not quite.{" "}
-                          <span className="font-normal">
-                            The correct answer is{" "}
-                          </span>
+                        <p className="min-w-0 flex-1 font-medium">
+                          Not quite&mdash;try again!
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={revealAnswer}
+                          className="rounded-full active:scale-95"
+                        >
+                          Show Answer
+                        </Button>
+                      </div>
+                    )}
+
+                    {revealed && (
+                      <div
+                        data-testid="revealed"
+                        className="flex animate-rise items-center gap-3 rounded-xl border border-destructive/40 bg-destructive-soft p-4"
+                      >
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground">
+                          <X className="size-4" />
+                        </span>
+                        <p className="min-w-0 flex-1 font-medium">
+                          No problem&mdash;the correct answer is{" "}
                           <Tex tex={correctAnswerLatex(problem)} />.
                         </p>
                       </div>

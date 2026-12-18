@@ -13,7 +13,13 @@ function format(seconds: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function QuestionTimer({ resetKey }: { resetKey: string }) {
+export function QuestionTimer({
+  resetKey,
+  paused = false,
+}: {
+  resetKey: string;
+  paused?: boolean;
+}) {
   const [seconds, setSeconds] = useState(0);
   const [running, setRunning] = useState(true);
   const [visible, setVisible] = useState(true);
@@ -25,10 +31,10 @@ export function QuestionTimer({ resetKey }: { resetKey: string }) {
   }, []);
 
   useEffect(() => {
-    if (!running) return;
+    if (paused || !running) return;
     const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(id);
-  }, [running]);
+  }, [running, paused]);
 
   useEffect(() => {
     setSeconds(0);
