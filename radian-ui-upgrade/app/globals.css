@@ -1,0 +1,171 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-geist), 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), 'Bricolage Grotesque', ui-sans-serif, sans-serif;
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-hint: var(--hint);
+  --color-hint-soft: var(--hint-soft);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  /* Resolved where used, so any element under [data-topic] picks up that topic's color. */
+  --color-topic: var(--topic);
+  --color-topic-foreground: var(--topic-foreground);
+  --color-topic-soft: var(--topic-soft);
+  --color-topic-ink: var(--topic-ink);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.975 0.005 250);
+  --foreground: oklch(0.21 0.025 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.025 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.025 262);
+  --primary: oklch(0.24 0.03 262);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0.006 250);
+  --secondary-foreground: oklch(0.24 0.03 262);
+  --muted: oklch(0.945 0.006 250);
+  --muted-foreground: oklch(0.5 0.02 260);
+  --accent: oklch(0.955 0.006 250);
+  --accent-foreground: oklch(0.24 0.03 262);
+  --destructive: oklch(0.58 0.21 25);
+  --destructive-foreground: oklch(0.985 0 0);
+  --destructive-soft: oklch(0.96 0.03 25);
+  --success: oklch(0.6 0.15 155);
+  --success-foreground: oklch(0.985 0 0);
+  --success-soft: oklch(0.96 0.04 155);
+  --hint: oklch(0.72 0.16 75);
+  --hint-soft: oklch(0.97 0.04 85);
+  --border: oklch(0.91 0.008 255);
+  --input: oklch(0.88 0.01 255);
+  --ring: oklch(0.6 0.03 260);
+  --radius: 0.75rem;
+
+  --topic: oklch(0.62 0.15 162);
+  --topic-foreground: oklch(0.99 0 0);
+  --topic-ink: oklch(0.42 0.11 162);
+  --topic-soft: color-mix(in oklch, var(--topic) 11%, white);
+}
+
+[data-topic='arithmetic'] {
+  --topic: oklch(0.62 0.15 162);
+  --topic-ink: oklch(0.42 0.11 162);
+  --topic-foreground: oklch(0.99 0 0);
+}
+[data-topic='algebra'] {
+  --topic: oklch(0.58 0.19 258);
+  --topic-ink: oklch(0.45 0.18 260);
+  --topic-foreground: oklch(0.99 0 0);
+}
+[data-topic='geometry'] {
+  --topic: oklch(0.56 0.22 293);
+  --topic-ink: oklch(0.45 0.2 293);
+  --topic-foreground: oklch(0.99 0 0);
+}
+[data-topic='trigonometry'] {
+  --topic: oklch(0.77 0.16 72);
+  --topic-ink: oklch(0.5 0.12 60);
+  --topic-foreground: oklch(0.25 0.05 60);
+}
+[data-topic='precalculus'] {
+  --topic: oklch(0.6 0.21 12);
+  --topic-ink: oklch(0.48 0.18 12);
+  --topic-foreground: oklch(0.99 0 0);
+}
+[data-topic='calculus'] {
+  --topic: oklch(0.7 0.13 215);
+  --topic-ink: oklch(0.46 0.1 220);
+  --topic-foreground: oklch(0.2 0.04 220);
+}
+[data-topic] {
+  --topic-soft: color-mix(in oklch, var(--topic) 11%, white);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-8px); }
+  30% { transform: translateX(7px); }
+  45% { transform: translateX(-5px); }
+  60% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--hint) 55%, transparent); }
+  50% { box-shadow: 0 0 18px 3px color-mix(in oklch, var(--hint) 45%, transparent); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@utility animate-shake {
+  animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@utility animate-pop {
+  animation: pop 0.35s ease-out both;
+}
+@utility animate-glow {
+  animation: glow 1.8s ease-in-out infinite;
+}
+@utility animate-rise {
+  animation: rise 0.3s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-pop,
+  .animate-glow,
+  .animate-rise {
+    animation: none;
+  }
+}
